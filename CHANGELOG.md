@@ -2,6 +2,18 @@
 
 本文件记录 LcscLoader 的版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，并遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## v1.2.0.1 — 2026-12-18
+
+### Fixed
+- 搜索不到器件：EasyEDA `/api/eda/product/list` 接口现在对所有关键字只返回筛选条件、`productList` 为空，搜索结果恒定 0 条。面板搜索改用 LCSC 官方商品查询接口 `POST https://wmsc.lcsc.com/ftps/wm/product/query/list`，支持按立创编号、型号与中文关键字搜索及分页。
+
+### Changed
+- 搜索请求由 GET 查询串改为 POST JSON（`keyword` / `currentPage` / `pageSize`）。
+- 价格前显示接口返回的货币符号（当前为 `$`，LCSC 国际站为美元价），不再固定为 `¥`。
+
+### Tech
+- 搜索结果解析字段更新为 `productCode`、`productModel`、`encapStandard`、`brandNameEn`、`stockNumber`、`productImageUrl`、`isRohsCert`、`productPriceList[0]`（`productPrice` / `currencySymbol`），总数取 `totalRow`。
+
 ## v1.2.0.0 — 2026-11-13
 
 ### Added
