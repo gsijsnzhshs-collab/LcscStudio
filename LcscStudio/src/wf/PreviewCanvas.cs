@@ -936,19 +936,27 @@ namespace LcscStudio
 
         private static Color LayerColor(string layer)
         {
-            switch (layer ?? "")
+            // EasyEDA 前后两版数据的层名大小写/命名不一致（TopSilkLayer vs topSilkLayer，
+            // Multi-Layer vs all），统一转小写再匹配，避免新器件整幅预览退化成默认灰。
+            switch ((layer ?? "").ToLowerInvariant())
             {
-                case "TopLayer": return Color.FromArgb(0xD0, 0x30, 0x30);
-                case "BottomLayer": return Color.FromArgb(0x30, 0x50, 0xD0);
+                case "toplayer": return Color.FromArgb(0xD0, 0x30, 0x30);
+                case "bottomlayer": return Color.FromArgb(0x30, 0x50, 0xD0);
                 // 丝印用浅色，和金色焊盘拉开距离，避免两者糊成一片。
-                case "TopSilkLayer": return Color.FromArgb(0xE6, 0xEA, 0xF0);
-                case "BottomSilkLayer": return Color.FromArgb(0x9C, 0xA8, 0xB8);
-                case "TopPasteMaskLayer":
-                case "BottomPasteMaskLayer": return Color.FromArgb(0x90, 0x90, 0x90);
-                case "TopSolderMaskLayer":
-                case "BottomSolderMaskLayer": return Color.FromArgb(0xA0, 0x60, 0xC0);
-                case "Multi-Layer": return Color.FromArgb(0xC8, 0x96, 0x32);
-                case "KeepOutLayer": return Color.FromArgb(0xE0, 0x20, 0xC0);
+                case "topsilklayer": return Color.FromArgb(0xE6, 0xEA, 0xF0);
+                case "bottomsilklayer": return Color.FromArgb(0x9C, 0xA8, 0xB8);
+                case "toppastemasklayer":
+                case "toppasterlayer":
+                case "bottompastemasklayer":
+                case "bottompasterlayer": return Color.FromArgb(0x90, 0x90, 0x90);
+                case "topsoldermasklayer":
+                case "topsolderlayer":
+                case "bottomsoldermasklayer":
+                case "bottomsolderlayer": return Color.FromArgb(0xA0, 0x60, 0xC0);
+                case "multi-layer":
+                case "multilayer":
+                case "all": return Color.FromArgb(0xC8, 0x96, 0x32);
+                case "keepoutlayer": return Color.FromArgb(0xE0, 0x20, 0xC0);
                 default: return Color.FromArgb(0x70, 0x70, 0x70);
             }
         }

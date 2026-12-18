@@ -138,6 +138,13 @@ namespace LcscStudio
                             try
                             {
                                 var parsed = Parse(text);
+                                // 已下架/未在售的编号在商城搜索里查不到，但 EasyEDA 器件库仍有符号和封装。
+                                if (parsed.Total == 0 && page == 1 && TryNormalizeLcscCode(keyword, out var code))
+                                {
+                                    var fallback = await LookupByLcscCodeAsync(code, cancellationToken)
+                                        .ConfigureAwait(false);
+                                    if (fallback != null) parsed = fallback;
+                                }
                                 StoreInCache(key, parsed);
                                 return parsed;
                             }
@@ -220,6 +227,44 @@ namespace LcscStudio
             }
 
             return result;
+        }
+
+        private static bool TryNormalizeLcscCode(string keyword, out string code)
+        {
+            code = null;
+            var text = keyword == null ? "" : keyword.Trim();
+            if (text.Length < 2 || (text[0] != 'C' && text[0] != 'c')) return false;
+            for (var i = 1; i < text.Length; i++)
+                if (text[i] < '0' || text[i] > '9') return false;
+            code = "C" + text.Substring(1);
+            return true;
+        }
+
+        // 按编号直接查 EasyEDA 器件数据，构造一条搜索结果；查不到时返回 null 保持空结果。
+        private static async Task<SearchPage> LookupByLcscCodeAsync(string code, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var part = await EasyEdaApi.GetPartAsync(code, cancellationToken).ConfigureAwait(false);
+                var page = new SearchPage { Total = 1 };
+                page.Items.Add(new SearchItem
+                {
+                    LcscId = code,
+                    Mpn = !string.IsNullOrWhiteSpace(part.ManufacturerPart) ? part.ManufacturerPart : part.Title,
+                    Package = part.PackageName,
+                    Manufacturer = part.Manufacturer,
+                });
+                return page;
+            }
+            catch (OperationCanceledException)
+            {
+                if (cancellationToken.IsCancellationRequested) throw;
+                return null;
+            }
+            catch
+            {
+                return null;
+            }
         }
     }
 
