@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
@@ -18,10 +19,11 @@ namespace LcscStudio
         public string ImageUrl { get; set; } = "";
         public int Stock { get; set; }
         public double Price { get; set; }
+        public string PriceSymbol { get; set; } = "¥";
         public bool Rohs { get; set; }
 
         public string StockText => Stock > 0 ? Stock.ToString("N0") : "-";
-        public string PriceText => Price > 0 ? "¥" + Price.ToString("0.0000") : "-";
+        public string PriceText => Price > 0 ? PriceSymbol + Price.ToString("0.0000") : "-";
     }
 
     internal sealed class SearchPage
@@ -107,18 +109,23 @@ namespace LcscStudio
             }
 
             var config = EeEndpoints.Current;
+            var body = new JObject
+            {
+                ["keyword"] = keyword.Trim(),
+                ["currentPage"] = page,
+                ["pageSize"] = pageSize,
+            }.ToString(Newtonsoft.Json.Formatting.None);
             Exception last = null;
             foreach (var host in config.SearchHosts)
             {
-                var path = config.SearchPath;
-                var url = string.Format("{0}{1}{2}keyword={3}&currentPage={4}&pageSize={5}&version={6}",
-                    host, path, path.IndexOf('?') >= 0 ? "&" : "?",
-                    Uri.EscapeDataString(keyword.Trim()), page, pageSize, config.ApiVersion);
+                var url = host + config.SearchPath;
                 try
                 {
-                    using (var request = new HttpRequestMessage(HttpMethod.Get, url))
+                    using (var request = new HttpRequestMessage(HttpMethod.Post, url))
                     {
-                        request.Headers.TryAddWithoutValidation("Referer", host + "/");
+                        request.Headers.TryAddWithoutValidation("Referer", "https://www.lcsc.com/");
+                        request.Headers.TryAddWithoutValidation("Origin", "https://www.lcsc.com");
+                        request.Content = new StringContent(body, Encoding.UTF8, "application/json");
                         using (var response = await Client.SendAsync(request, cancellationToken)
                                    .ConfigureAwait(false))
                         {
@@ -183,35 +190,29 @@ namespace LcscStudio
             if ((int?)root["code"] != 200) return result;
 
             var payload = JsonUtil.Obj(root["result"]);
-            result.Total = (int?)payload["total"] ?? 0;
+            result.Total = (int?)payload["totalRow"] ?? 0;
 
-            foreach (var token in JsonUtil.Arr(payload["productList"]))
+            foreach (var token in JsonUtil.Arr(payload["dataList"]))
             {
                 var item = new SearchItem
                 {
-                    LcscId = JsonUtil.Str(token["number"]),
-                    Mpn = JsonUtil.Str(token["mpn"]),
-                    Package = JsonUtil.Str(token["package"]),
-                    Manufacturer = JsonUtil.Str(token["manufacturer"]),
-                    Stock = (int?)token["stock"] ?? 0,
-                    Rohs = (bool?)token["ifRoHS"] ?? false,
+                    LcscId = JsonUtil.Str(token["productCode"]),
+                    Mpn = JsonUtil.Str(token["productModel"]),
+                    Package = JsonUtil.Str(token["encapStandard"]),
+                    Manufacturer = JsonUtil.Str(token["brandNameEn"]),
+                    Stock = (int?)token["stockNumber"] ?? 0,
+                    Rohs = (bool?)token["isRohsCert"] ?? false,
+                    ImageUrl = JsonUtil.Str(token["productImageUrl"]),
                 };
 
-                var images = token["image"] as JArray;
-                if (images != null && images.Count > 0)
-                {
-                    item.ImageUrl = JsonUtil.Str(images[0]["96x96"]);
-                }
-
-                var prices = token["price"] as JArray;
+                var prices = token["productPriceList"] as JArray;
                 if (prices != null && prices.Count > 0)
                 {
-                    var tier = prices[0] as JArray;
-                    if (tier != null && tier.Count > 1)
-                    {
-                        if (double.TryParse(JsonUtil.Str(tier[1]), out var price))
-                            item.Price = price;
-                    }
+                    var tier = prices[0];
+                    var price = JsonUtil.Num(tier["productPrice"]);
+                    if (price > 0) item.Price = price;
+                    var symbol = JsonUtil.Str(tier["currencySymbol"]);
+                    if (!string.IsNullOrEmpty(symbol)) item.PriceSymbol = symbol;
                 }
 
                 if (!string.IsNullOrWhiteSpace(item.LcscId))

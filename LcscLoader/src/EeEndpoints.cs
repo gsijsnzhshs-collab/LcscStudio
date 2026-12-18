@@ -13,11 +13,11 @@ namespace LcscLoader
         public string ApiVersion = "6.4.19.5";
 
         public string[] ApiHosts = { "https://easyeda.com", "https://lceda.cn" };
-        public string[] SearchHosts = { "https://easyeda.com" };
+        public string[] SearchHosts = { "https://wmsc.lcsc.com" };
         public string[] ModuleHosts = { "https://modules.easyeda.com", "https://modules.lceda.cn" };
 
         public string ProductPath = "/api/products/{lcsc}/components";
-        public string SearchPath = "/api/eda/product/list";
+        public string SearchPath = "/ftps/wm/product/query/list";
         public string ComponentPath = "/api/components/{uuid}";
         public string StepPath = "/qAxj6KHrDKw4blvCG8QJPs7Y/{uuid}";
         public string ObjPath = "/3dmodel/{uuid}";
