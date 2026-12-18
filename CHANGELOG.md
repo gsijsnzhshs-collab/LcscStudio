@@ -2,6 +2,17 @@
 
 本文件记录 LcscLoader 的版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，并遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## v1.2.0.2 — 2026-12-18
+
+### Fixed
+- **新版 EasyEDA 封装焊盘丢失**：上游层名改为小写（`topLayer` / `topSilkLayer` / `all`），`LayerMap` 精确匹配旧层名失败导致焊盘层无法识别并被跳过。层名统一按小写匹配并兼容新旧别名，修复 SOP-8 等新器件导入后封装为空白的问题。
+- **封装预览全灰**：预览层色表同样改为大小写无关匹配，兼容 `topPasterLayer`、`topSolderLayer`、`BoardOutline`、`all` 等新层名，焊盘、丝印恢复正常配色。
+- **国际站未收录器件搜不到**：关键字为纯立创编号（`C` + 数字）且 LCSC 商品搜索结果为 0 时，回退查询 EasyEDA 器件库构造结果。立创中文商城有货但 LCSC 国际站无记录的器件（如 C2848306 SHT40-AD1B-R3）现在可搜索、预览与导入。
+
+### Tech
+- `LayerMap.TryMap` 与 `PreviewCanvas.LayerColor` 统一 `Trim().ToLowerInvariant()` 后匹配层名。
+- `SearchClient.SearchAsync` 增加编号回退查询，复用 `EasyEdaApi.GetPartAsync`。
+
 ## v1.2.0.1 — 2026-12-18
 
 ### Fixed
